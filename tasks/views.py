@@ -5,31 +5,43 @@ from rest_framework.response import Response
 from rest_framework import status
 from rest_framework.pagination import PageNumberPagination
 
+from drf_spectacular.utils import extend_schema
+
 from django.db.models import Q
 
 from .models import Task, Project
 from .serializers import TaskSerializer, ProjectSerializer
+
+
+# =================================
+# PAGINATION
+# =================================
+
 class TaskPagination(PageNumberPagination):
     page_size = 5
     page_size_query_param = 'page_size'
     max_page_size = 100
 
+
 # =================================
-# TASK LIST: GET, SEARCH, FILTER, PAGINATION, POST
+# TASK LIST
 # =================================
 
+@extend_schema(
+    methods=['POST'],
+    request=TaskSerializer,
+    responses={201: TaskSerializer}
+)
 @api_view(['GET', 'POST'])
 @permission_classes([IsAuthenticated])
 def task_list(request):
 
-    # GET: Retrieve tasks
     if request.method == 'GET':
 
         tasks = Task.objects.filter(
             assigned_to=request.user
         )
 
-        # Search
         search_query = request.query_params.get('search')
 
         if search_query:
@@ -38,15 +50,11 @@ def task_list(request):
                 Q(description__icontains=search_query)
             )
 
-        # Filter by status
         status_filter = request.query_params.get('status')
 
         if status_filter:
-            tasks = tasks.filter(
-                status=status_filter
-            )
+            tasks = tasks.filter(status=status_filter)
 
-        # Pagination
         paginator = TaskPagination()
 
         paginated_tasks = paginator.paginate_queryset(
@@ -59,11 +67,8 @@ def task_list(request):
             many=True
         )
 
-        return paginator.get_paginated_response(
-            serializer.data
-        )
+        return paginator.get_paginated_response(serializer.data)
 
-    # POST: Create a new task
     elif request.method == 'POST':
 
         serializer = TaskSerializer(
@@ -73,9 +78,7 @@ def task_list(request):
 
         if serializer.is_valid():
 
-            serializer.save(
-                assigned_to=request.user
-            )
+            serializer.save(assigned_to=request.user)
 
             return Response(
                 serializer.data,
@@ -89,9 +92,14 @@ def task_list(request):
 
 
 # =================================
-# TASK DETAIL: GET, PUT, PATCH, DELETE
+# TASK DETAIL
 # =================================
 
+@extend_schema(
+    methods=['PUT', 'PATCH'],
+    request=TaskSerializer,
+    responses={200: TaskSerializer}
+)
 @api_view(['GET', 'PUT', 'PATCH', 'DELETE'])
 @permission_classes([IsAuthenticated])
 def task_detail(request, pk):
@@ -108,14 +116,12 @@ def task_detail(request, pk):
             status=status.HTTP_404_NOT_FOUND
         )
 
-    # GET
     if request.method == 'GET':
 
         serializer = TaskSerializer(task)
 
         return Response(serializer.data)
 
-    # PUT
     elif request.method == 'PUT':
 
         serializer = TaskSerializer(
@@ -135,7 +141,6 @@ def task_detail(request, pk):
             status=status.HTTP_400_BAD_REQUEST
         )
 
-    # PATCH
     elif request.method == 'PATCH':
 
         serializer = TaskSerializer(
@@ -156,25 +161,26 @@ def task_detail(request, pk):
             status=status.HTTP_400_BAD_REQUEST
         )
 
-    # DELETE
     elif request.method == 'DELETE':
 
         task.delete()
 
-        return Response(
-            status=status.HTTP_204_NO_CONTENT
-        )
+        return Response(status=status.HTTP_204_NO_CONTENT)
 
 
 # =================================
-# PROJECT LIST: GET AND POST
+# PROJECT LIST
 # =================================
 
+@extend_schema(
+    methods=['POST'],
+    request=ProjectSerializer,
+    responses={201: ProjectSerializer}
+)
 @api_view(['GET', 'POST'])
 @permission_classes([IsAuthenticated])
 def project_list(request):
 
-    # GET
     if request.method == 'GET':
 
         projects = Project.objects.filter(
@@ -188,18 +194,13 @@ def project_list(request):
 
         return Response(serializer.data)
 
-    # POST
     elif request.method == 'POST':
 
-        serializer = ProjectSerializer(
-            data=request.data
-        )
+        serializer = ProjectSerializer(data=request.data)
 
         if serializer.is_valid():
 
-            serializer.save(
-                manager=request.user
-            )
+            serializer.save(manager=request.user)
 
             return Response(
                 serializer.data,
@@ -213,9 +214,14 @@ def project_list(request):
 
 
 # =================================
-# PROJECT DETAIL: CRUD
+# PROJECT DETAIL
 # =================================
 
+@extend_schema(
+    methods=['PUT', 'PATCH'],
+    request=ProjectSerializer,
+    responses={200: ProjectSerializer}
+)
 @api_view(['GET', 'PUT', 'PATCH', 'DELETE'])
 @permission_classes([IsAuthenticated])
 def project_detail(request, pk):
@@ -232,14 +238,12 @@ def project_detail(request, pk):
             status=status.HTTP_404_NOT_FOUND
         )
 
-    # GET
     if request.method == 'GET':
 
         serializer = ProjectSerializer(project)
 
         return Response(serializer.data)
 
-    # PUT
     elif request.method == 'PUT':
 
         serializer = ProjectSerializer(
@@ -258,7 +262,6 @@ def project_detail(request, pk):
             status=status.HTTP_400_BAD_REQUEST
         )
 
-    # PATCH
     elif request.method == 'PATCH':
 
         serializer = ProjectSerializer(
@@ -278,11 +281,8 @@ def project_detail(request, pk):
             status=status.HTTP_400_BAD_REQUEST
         )
 
-    # DELETE
     elif request.method == 'DELETE':
 
         project.delete()
 
-        return Response(
-            status=status.HTTP_204_NO_CONTENT
-        )
+        return Response(status=status.HTTP_204_NO_CONTENT)
