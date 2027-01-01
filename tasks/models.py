@@ -15,6 +15,12 @@ class Project(models.Model):
         related_name='managed_projects'
     )
 
+    members = models.ManyToManyField(
+        User,
+        related_name='projects',
+        blank=True
+    )
+
     def __str__(self):
         return self.name
 
@@ -29,13 +35,14 @@ class Task(models.Model):
 
     title = models.CharField(max_length=200)
     description = models.TextField(blank=True)
+
     project = models.ForeignKey(
-    Project,
-    on_delete=models.CASCADE,
-    related_name='tasks',
-    null=True,
-    blank=True
-)
+        Project,
+        on_delete=models.CASCADE,
+        related_name='tasks',
+        null=True,
+        blank=True
+    )
 
     status = models.CharField(
         max_length=20,
